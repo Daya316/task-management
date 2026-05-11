@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Register — Smart Task Manager{% endblock %}
+
+{% block body %}
+<div class="auth-wrapper">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">✦</span>
+      <h1 class="logo-text">TaskFlow</h1>
+    </div>
+    <p class="auth-subtitle">Create your account</p>
+
+    <div id="reg-error" class="flash flash-error" style="display:none;"></div>
+    <div id="reg-success" class="flash flash-success" style="display:none;"></div>
+
+    <form id="register-form" class="auth-form" novalidate>
+      <div class="form-group">
+        <label for="reg-username">Username</label>
+        <input type="text" id="reg-username" name="username" placeholder="Choose a username" required />
+      </div>
+      <div class="form-group">
+        <label for="reg-email">Email</label>
+        <input type="email" id="reg-email" name="email" placeholder="your@email.com" required />
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Password</label>
+        <input type="password" id="reg-password" name="password" placeholder="Minimum 6 characters" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="reg-btn">
+        <span class="btn-text">Create Account</span>
+        <span class="btn-loader" style="display:none;">...</span>
+      </button>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.index') }}">Sign In</a></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('reg-error');
+    const sucEl = document.getElementById('reg-success');
+    const btn = document.getElementById('reg-btn');
+    errEl.style.display = 'none';
+    sucEl.style.display = 'none';
+    btn.disabled = true;
+
+    const res = await fetch('/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: document.getElementById('reg-username').value,
+        email: document.getElementById('reg-email').value,
+        password: document.getElementById('reg-password').value,
+      }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      sucEl.textContent = data.message + ' Redirecting...';
+      sucEl.style.display = 'block';
+      setTimeout(() => window.location.href = '/', 1500);
+    } else {
+      errEl.textContent = data.message;
+      errEl.style.display = 'block';
+      btn.disabled = false;
+    }
+  });
+</script>
+{% endblock %}

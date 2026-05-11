@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Smart Task Manager{% endblock %}
+
+{% block body %}
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<div class="app-layout">
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">✦</span>
+      <span class="logo-text">TaskFlow</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-link active" id="nav-dashboard" onclick="showSection('dashboard')">
+        <span class="nav-icon">⊞</span> Dashboard
+      </a>
+      <a href="#" class="nav-link" id="nav-tasks" onclick="showSection('tasks')">
+        <span class="nav-icon">☑</span> My Tasks
+      </a>
+      <a href="#" class="nav-link" id="nav-analytics" onclick="showSection('analytics')">
+        <span class="nav-icon">◈</span> Analytics
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">{{ user.username[0].upper() }}</div>
+        <span class="user-name">{{ user.username }}</span>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm" id="logout-btn">Logout</a>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ───────────────────────────────────── -->
+  <main class="main-content">
+    <!-- Header -->
+    <header class="topbar">
+      <div>
+        <h2 class="topbar-title" id="section-title">Dashboard</h2>
+        <p class="topbar-sub">Welcome back, <strong>{{ user.username }}</strong> 👋</p>
+      </div>
+      <button class="btn btn-primary" id="open-add-modal-btn" onclick="openTaskModal()">+ Add Task</button>
+    </header>
+
+    <!-- ── Analytics cards (always visible) ─────────────── -->
+    <section class="analytics-grid" id="analytics-cards">
+      <div class="stat-card" id="card-total">
+        <div class="stat-label">Total Tasks</div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-bar"><div class="stat-bar-fill total"></div></div>
+      </div>
+      <div class="stat-card" id="card-completed">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value" id="stat-completed">—</div>
+        <div class="stat-bar"><div class="stat-bar-fill completed" id="bar-completed"></div></div>
+      </div>
+      <div class="stat-card" id="card-pending">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value" id="stat-pending">—</div>
+        <div class="stat-bar"><div class="stat-bar-fill pending" id="bar-pending"></div></div>
+      </div>
+      <div class="stat-card" id="card-inprogress">
+        <div class="stat-label">In Progress</div>
+        <div class="stat-value" id="stat-inprogress">—</div>
+        <div class="stat-bar"><div class="stat-bar-fill inprogress" id="bar-inprogress"></div></div>
+      </div>
+      <div class="stat-card completion-card">
+        <div class="stat-label">Completion</div>
+        <div class="stat-value completion-pct" id="stat-pct">—%</div>
+        <div class="stat-progress-ring">
+          <svg viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" class="ring-bg"/>
+            <circle cx="30" cy="30" r="24" class="ring-fill" id="ring-fill" stroke-dasharray="0 150.8"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Task list section ─────────────────────────────── -->
+    <section class="tasks-section">
+      <div class="tasks-header">
+        <h3 class="section-heading">Task List</h3>
+        <div class="task-filters">
+          <select id="filter-status" onchange="applyFilters()">
+            <option value="">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+          <select id="filter-priority" onchange="applyFilters()">
+            <option value="">All Priority</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <input type="text" id="filter-search" placeholder="Search tasks..." oninput="applyFilters()" />
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="task-table" id="task-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Description</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="task-tbody">
+            <tr><td colspan="7" class="empty-row">Loading tasks...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ── Add / Edit Task Modal ─────────────────────────────── -->
+<div class="modal-overlay" id="task-modal" style="display:none;" onclick="closeTaskModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="modal-title">Add New Task</h3>
+      <button class="modal-close" onclick="closeTaskModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="task-form" novalidate>
+      <input type="hidden" id="task-id" value="" />
+      <div class="form-group">
+        <label for="task-title">Title <span class="required">*</span></label>
+        <input type="text" id="task-title" placeholder="Task title" required />
+      </div>
+      <div class="form-group">
+        <label for="task-desc">Description</label>
+        <textarea id="task-desc" rows="3" placeholder="Optional description..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="task-priority">Priority</label>
+          <select id="task-priority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="task-status">Status</label>
+          <select id="task-status">
+            <option value="Pending" selected>Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeTaskModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}
